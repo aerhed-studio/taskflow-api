@@ -1,0 +1,354 @@
+{
+  "project_name": "taskflow-api",
+  "description": "A RESTful API for managing projects and tasks with user authentication and due date tracking.",
+  "type": "api",
+  "stack": [
+    "fastapi",
+    "sqlalchemy",
+    "psycopg2-binary",
+    "python-jose",
+    "passlib"
+  ],
+  "entities": [
+    {
+      "name": "User",
+      "fields": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "unique": true,
+          "nullable": false
+        },
+        {
+          "name": "email",
+          "type": "str",
+          "unique": true,
+          "nullable": false
+        },
+        {
+          "name": "password_hash",
+          "type": "str",
+          "unique": false,
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "datetime",
+          "unique": false,
+          "nullable": false
+        }
+      ]
+    },
+    {
+      "name": "Project",
+      "fields": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "unique": true,
+          "nullable": false
+        },
+        {
+          "name": "name",
+          "type": "str",
+          "unique": false,
+          "nullable": false
+        },
+        {
+          "name": "description",
+          "type": "str",
+          "unique": false,
+          "nullable": true
+        },
+        {
+          "name": "user_id",
+          "type": "str",
+          "unique": false,
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "datetime",
+          "unique": false,
+          "nullable": false
+        }
+      ]
+    },
+    {
+      "name": "Task",
+      "fields": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "unique": true,
+          "nullable": false
+        },
+        {
+          "name": "title",
+          "type": "str",
+          "unique": false,
+          "nullable": false
+        },
+        {
+          "name": "description",
+          "type": "str",
+          "unique": false,
+          "nullable": true
+        },
+        {
+          "name": "status",
+          "type": "str",
+          "unique": false,
+          "nullable": false
+        },
+        {
+          "name": "due_date",
+          "type": "datetime",
+          "unique": false,
+          "nullable": true
+        },
+        {
+          "name": "project_id",
+          "type": "str",
+          "unique": false,
+          "nullable": false
+        },
+        {
+          "name": "user_id",
+          "type": "str",
+          "unique": false,
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "datetime",
+          "unique": false,
+          "nullable": false
+        }
+      ]
+    }
+  ],
+  "endpoints": [
+    {
+      "method": "POST",
+      "path": "/auth/register",
+      "auth_required": false,
+      "description": "Register a new user account"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/login",
+      "auth_required": false,
+      "description": "Authenticate user and return JWT access token"
+    },
+    {
+      "method": "GET",
+      "path": "/auth/me",
+      "auth_required": true,
+      "description": "Get the currently authenticated user's profile"
+    },
+    {
+      "method": "GET",
+      "path": "/projects",
+      "auth_required": true,
+      "description": "List all projects belonging to the authenticated user"
+    },
+    {
+      "method": "POST",
+      "path": "/projects",
+      "auth_required": true,
+      "description": "Create a new project for the authenticated user"
+    },
+    {
+      "method": "GET",
+      "path": "/projects/{id}",
+      "auth_required": true,
+      "description": "Get a single project by ID"
+    },
+    {
+      "method": "PUT",
+      "path": "/projects/{id}",
+      "auth_required": true,
+      "description": "Update a project by ID"
+    },
+    {
+      "method": "DELETE",
+      "path": "/projects/{id}",
+      "auth_required": true,
+      "description": "Delete a project and its associated tasks by ID"
+    },
+    {
+      "method": "GET",
+      "path": "/tasks",
+      "auth_required": true,
+      "description": "List all tasks for the authenticated user, optionally filtered by project_id or status"
+    },
+    {
+      "method": "POST",
+      "path": "/tasks",
+      "auth_required": true,
+      "description": "Create a new task under a project"
+    },
+    {
+      "method": "GET",
+      "path": "/tasks/{id}",
+      "auth_required": true,
+      "description": "Get a single task by ID"
+    },
+    {
+      "method": "PUT",
+      "path": "/tasks/{id}",
+      "auth_required": true,
+      "description": "Update a task's title, description, status, or due date"
+    },
+    {
+      "method": "DELETE",
+      "path": "/tasks/{id}",
+      "auth_required": true,
+      "description": "Delete a task by ID"
+    }
+  ],
+  "features": [
+    "jwt_auth",
+    "cors"
+  ],
+  "deployment": "docker",
+  "files": [
+    {
+      "path": "app/main.py",
+      "purpose": "FastAPI application entry point \u2014 registers routers, configures CORS middleware, and initializes the app",
+      "depends_on": [
+        "app/routers/auth.py",
+        "app/routers/projects.py",
+        "app/routers/tasks.py",
+        "app/database.py",
+        "app/config.py"
+      ],
+      "key_elements": [
+        "app = FastAPI()",
+        "app.add_middleware(CORSMiddleware)",
+        "app.include_router(auth_router)",
+        "app.include_router(projects_router)",
+        "app.include_router(tasks_router)"
+      ]
+    },
+    {
+      "path": "app/middleware/auth.py",
+      "purpose": "JWT authentication dependency \u2014 decodes and validates bearer tokens, returns the current user",
+      "depends_on": [
+        "app/models.py",
+        "app/database.py",
+        "app/config.py"
+      ],
+      "key_elements": [
+        "get_current_user",
+        "oauth2_scheme = OAuth2PasswordBearer(tokenUrl='/auth/login')",
+        "decode_access_token"
+      ]
+    },
+    {
+      "path": "app/routers/auth.py",
+      "purpose": "Authentication routes \u2014 register, login, and current user profile",
+      "depends_on": [
+        "app/models.py",
+        "app/schemas.py",
+        "app/database.py",
+        "app/services/auth_service.py",
+        "app/middleware/auth.py"
+      ],
+      "key_elements": [
+        "router = APIRouter(prefix='/auth', tags=['auth'])",
+        "register",
+        "login",
+        "me"
+      ]
+    },
+    {
+      "path": "app/routers/projects.py",
+      "purpose": "Project CRUD routes scoped to the authenticated user",
+      "depends_on": [
+        "app/models.py",
+        "app/schemas.py",
+        "app/database.py",
+        "app/services/project_service.py",
+        "app/middleware/auth.py"
+      ],
+      "key_elements": [
+        "router = APIRouter(prefix='/projects', tags=['projects'])",
+        "list_projects",
+        "create_project",
+        "get_project",
+        "update_project",
+        "delete_project"
+      ]
+    },
+    {
+      "path": "app/routers/tasks.py",
+      "purpose": "Task CRUD routes scoped to the authenticated user with optional project and status filtering",
+      "depends_on": [
+        "app/models.py",
+        "app/schemas.py",
+        "app/database.py",
+        "app/services/task_service.py",
+        "app/middleware/auth.py"
+      ],
+      "key_elements": [
+        "router = APIRouter(prefix='/tasks', tags=['tasks'])",
+        "list_tasks",
+        "create_task",
+        "get_task",
+        "update_task",
+        "delete_task"
+      ]
+    },
+    {
+      "path": "app/services/auth_service.py",
+      "purpose": "Business logic for user registration, password hashing, credential verification, and JWT token creation",
+      "depends_on": [
+        "app/models.py",
+        "app/schemas.py",
+        "app/database.py",
+        "app/config.py"
+      ],
+      "key_elements": [
+        "hash_password",
+        "verify_password",
+        "create_access_token",
+        "register_user",
+        "authenticate_user"
+      ]
+    },
+    {
+      "path": "app/services/project_service.py",
+      "purpose": "Business logic for project creation, retrieval, update, and deletion with ownership enforcement",
+      "depends_on": [
+        "app/models.py",
+        "app/schemas.py",
+        "app/database.py"
+      ],
+      "key_elements": [
+        "get_projects_by_user",
+        "get_project_by_id",
+        "create_project",
+        "update_project",
+        "delete_project"
+      ]
+    },
+    {
+      "path": "app/services/task_service.py",
+      "purpose": "Business logic for task CRUD with project ownership validation, status management, and due date handling",
+      "depends_on": [
+        "app/models.py",
+        "app/schemas.py",
+        "app/database.py"
+      ],
+      "key_elements": [
+        "get_tasks_by_user",
+        "get_task_by_id",
+        "create_task",
+        "update_task",
+        "delete_task"
+      ]
+    }
+  ]
+}
